@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UniFlow · Scolarité</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <b class="brand"><svg width="35" height="35" viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#20584e"/><path d="M9 10v10a9 9 0 0018 0V10M15 10v10a3 3 0 006 0V10" stroke="#bdedc9" stroke-width="3"/></svg>UniFlow</b>
+  <a href="/docs" target="_blank" rel="noopener">API Swagger ↗</a>
+</div></header>
+<main class="wrap">
+  <div class="hero">
+    <div><small>SCOLARITÉ &nbsp; / &nbsp; TABLEAU DE BORD</small>
+    <h1>Vue du campus</h1><p id="info">Chargement…</p></div>
+    <svg viewBox="0 0 430 160" aria-hidden="true">
+      <circle cx="286" cy="82" r="65" fill="#f4c475"/>
+      <path fill="#498679" d="M0 160Q80 42 214 124T430 100V160Z"/>
+      <g stroke="#c5edd4" stroke-width="2" fill="#286257">
+        <path d="M70 160V89H360V160M116 88L215 31L314 88Z"/>
+        <path d="M215 31V7l25 6-25 7M125 81H305M135 92H295V151H135Z"/>
+        <path d="M150 95V149M178 95V149M252 95V149M280 95V149" stroke-width="10"/>
+        <path d="M200 150V121a15 15 0 0130 0v29M120 155H310M109 159H321"/>
+        <path stroke-width="8" stroke-dasharray="9 10" d="M80 110H121M80 133H121M316 110H355M316 133H355"/>
+        <circle cx="215" cy="62" r="9"/><path d="M215 55V62L220 64M73 43q8-9 16 0q8-9 16 0M96 30q6-6 12 0q6-6 12 0"/>
+      </g>
+      <g fill="#94cb9d"><ellipse cx="52" cy="113" rx="20" ry="33"/><ellipse cx="366" cy="103" rx="24" ry="43"/><ellipse cx="399" cy="125" rx="15" ry="25"/></g>
+      <path d="M52 105v55M366 87v73M399 118v42" stroke="#173d37" stroke-width="3"/>
+    </svg>
+  </div>
+  <nav id="stats" aria-label="Choisir un registre"></nav>
+  <section>
+    <div class="bar"><h2 id="title">Étudiants</h2><button id="add">+ Ajouter</button></div>
+    <div class="filters">
+      <input id="search" type="search" aria-label="Rechercher" placeholder="Rechercher…">
+      <select id="filter" aria-label="Filtrer par formation"></select>
+    </div>
+    <div class="scroll"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
+    <p id="empty" role="status"></p>
+  </section>
+  <div class="foot">UniFlow · v0.1.0</div>
+</main>
+<dialog id="modal" aria-labelledby="modal-title">
+  <form id="form">
+    <h2 id="modal-title"></h2><div id="fields"></div>
+    <p id="error" role="alert"></p>
+    <div class="actions"><button type="button" id="cancel">Annuler</button><button id="save">Enregistrer</button></div>
+  </form>
+</dialog>
+</body>
+</html>

@@ -1,0 +1,161 @@
+name: UniFlow CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+
+  push:
+    branches: [develop, main]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+
+  # ==========================================
+  # JOB 1 - QUALITE DU CODE
+  # ==========================================
+
+  quality:
+    name: Qualité du code
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Récupérer le projet
+        uses: actions/checkout@v6
+
+      - name: Installer Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: Installer les dépendances
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Vérifier le code avec Ruff
+        run: python -m ruff check app tests
+
+      - name: Vérifier le formatage
+        run: python -m ruff format --check app tests
+
+
+  # ==========================================
+  # JOB 2 - TESTS ET COUVERTURE
+  # ==========================================
+
+  tests:
+    name: Pytest et PostgreSQL 17
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+
+        env:
+          POSTGRES_DB: uniflow_test
+          POSTGRES_USER: uniflow
+          POSTGRES_PASSWORD: ci-${{ github.run_id }}
+
+        ports:
+          - "127.0.0.1:5432:5432"
+
+        options: >-
+          --health-cmd "pg_isready -U uniflow -d uniflow_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 15
+
+    steps:
+      - name: Récupérer le projet
+        uses: actions/checkout@v6
+
+      - name: Installer Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: Installer les dépendances
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Tests et couverture
+        env:
+          UNIFLOW_TEST_URL: postgresql+pg8000://uniflow:ci-${{ github.run_id }}@127.0.0.1:5432/uniflow_test
+
+        run: |
+          python -m pytest -v --cov=app --cov-fail-under=85 \
+            --cov-report=term-missing --cov-report=html --junitxml=tests.xml
+
+      - name: Sauvegarder les rapports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rapports-uniflow
+          path: |
+            htmlcov/
+            tests.xml
+
+
+  # ==========================================
+  # JOB 3 - DOCKER, TRIVY ET GHCR
+  # ==========================================
+
+  image:
+    name: Docker, Trivy et GHCR
+
+    needs: [quality, tests]
+
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
+
+    outputs:
+      image: ${{ steps.build.outputs.image }}
+
+    steps:
+      - name: Récupérer le projet
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Construire l'image Docker
+        id: build
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:sha-${GITHUB_SHA}"
+
+          docker build --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" -t "$image" .
+
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+
+      - name: Scanner les vulnérabilités critiques avec Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: ${{ steps.build.outputs.image }}
+          scanners: vuln
+          severity: CRITICAL
+          exit-code: "1"
+
+      - name: Publier sur GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE: ${{ steps.build.outputs.image }}
+
+        run: |
+          tag=latest
+
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+            tag="${GITHUB_REF_NAME#v}"
+          fi
+
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+          docker tag "$IMAGE" "${IMAGE%:*}:$tag"
+
+          docker push "$IMAGE"
+
+          docker push "${IMAGE%:*}:$tag"
