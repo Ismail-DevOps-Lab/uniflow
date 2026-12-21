@@ -1,12 +1,12 @@
 # Python
 .venv/
-venv/
+
 __pycache__/
 *.py[cod]
 *.egg-info/
 build/
 dist/
-
+venv/
 # Secrets et paramètres locaux
 .env
 .env.*
