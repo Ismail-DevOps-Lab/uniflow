@@ -1,0 +1,44 @@
+# Python
+.venv/
+venv/
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Git
+.git/
+.github/
+.gitignore
+
+# Secrets
+.env
+.env.*
+**/.env
+*.pem
+*.key
+secrets/
+
+# Tests
+tests/
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+requirements-dev.txt
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# IDE
+.vscode/
+.idea/
+
+# Documentation
+README.md
+
+# Logs
+*.log
